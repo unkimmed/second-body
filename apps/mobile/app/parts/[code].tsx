@@ -3,9 +3,10 @@ import { useLocalSearchParams, useRouter } from 'expo-router'
 import { useEffect, useMemo, useState } from 'react'
 import { Text } from '@/components/Text'
 import { Colors } from '@/constants/theme'
-import { BodyPartCode, DerivedRecord } from '@second-body/shared'
+import { BodyPartCode, DerivedRecord, SeveritySeries } from '@second-body/shared'
 import { BODY_PART_LABELS, SEVERITY_COLOR, SEVERITY_LABELS } from '@/constants/symptom'
-import { fetchRecords } from '@/lib/records'
+import { fetchPartSeries, fetchRecords } from '@/lib/records'
+import { SeverityChart } from '@/components/SeverityChart'
 
 function byDateDesc(a: DerivedRecord, b: DerivedRecord) {
   return b.record_date.localeCompare(a.record_date) || b.created_at.localeCompare(a.created_at)
@@ -16,19 +17,21 @@ export default function PartHistoryScreen() {
   const router = useRouter()
   const partCode = code as BodyPartCode
   const [records, setRecords] = useState<DerivedRecord[]>([])
+  const [series, setSeries] = useState<SeveritySeries[]>([])
   const [loading, setLoading] = useState(true)
 
   useEffect(() => {
-    fetchRecords()
-      .then((all) => setRecords(all.filter((r) => r.body_part_code === partCode)))
+    Promise.all([fetchRecords(), fetchPartSeries(partCode)])
+      .then(([all, partSeries]) => {
+        setRecords(all.filter((r) => r.body_part_code === partCode))
+        setSeries(partSeries)
+      })
       .catch(console.error)
       .finally(() => setLoading(false))
   }, [partCode])
 
   const sorted = useMemo(() => [...records].sort(byDateDesc), [records])
   const active = sorted.find((r) => !r.resolved_at)
-  // 추이 sparkline: 오래된 → 최신 (최대 24개)
-  const trend = useMemo(() => [...sorted].reverse().slice(-24), [sorted])
 
   if (loading) {
     return (
@@ -56,16 +59,11 @@ export default function PartHistoryScreen() {
           {/* 강도 추이 */}
           <View className="mx-5 mt-6 bg-surface-low rounded-2xl p-5">
             <Text className="text-sm font-semibold text-on-surface mb-3">강도 추이</Text>
-            <View className="flex-row items-end gap-1" style={{ height: 60 }}>
-              {trend.map((r) => (
-                <View
-                  key={r.id}
-                  className={`flex-1 rounded-sm ${SEVERITY_COLOR[r.severity]} ${r.resolved_at ? 'opacity-40' : ''}`}
-                  style={{ height: `${(r.severity / 5) * 100}%`, minWidth: 4 }}
-                />
-              ))}
-            </View>
-            <Text className="text-[10px] text-on-surface-variant mt-2">오래된 순 → 최신</Text>
+            <SeverityChart series={series} />
+            <Text className="text-[10px] text-on-surface-variant mt-2">
+              하루에 한 점(그날 마지막 강도) · 기록마다 선이 나뉘고, 진행중인 증상은 오늘까지
+              이어져요
+            </Text>
           </View>
 
           {/* 기록 목록 */}

@@ -57,20 +57,33 @@ export function createRecordFile(
   }
 }
 
-/** body_part_code 를 생략하면 현재 부위를 유지한다 */
+/**
+ * body_part_code 를 생략하면 현재 부위를 유지한다.
+ * 부위·강도·메모가 모두 지금과 같으면 이벤트를 추가하지 않고 그대로 돌려준다.
+ */
 export function appendUpdate(
   file: RecordFile,
   input: { body_part_code?: BodyPartCode; severity: Severity; note?: string | null },
   now: Date = new Date(),
 ): RecordFile {
+  const last = deriveState(file).last
+  const body_part_code = input.body_part_code ?? last?.body_part_code ?? file.body_part_code
+  const note = input.note || null
+  if (
+    last &&
+    last.body_part_code === body_part_code &&
+    last.severity === input.severity &&
+    last.note === note
+  ) {
+    return file
+  }
   return withEvent(file, {
     id: uuidv7(now.getTime()),
     at: now.toISOString(),
     type: 'update',
-    body_part_code:
-      input.body_part_code ?? deriveState(file).last?.body_part_code ?? file.body_part_code,
+    body_part_code,
     severity: input.severity,
-    note: input.note || null,
+    note,
   })
 }
 
@@ -153,6 +166,52 @@ export function severityHistory(file: RecordFile): {
         ? [{ at: e.at, body_part_code: e.body_part_code, severity: e.severity, note: e.note }]
         : [],
     )
+}
+
+export type SeverityPoint = ReturnType<typeof severityHistory>[number]
+
+/** 그래프용 구간. points 는 시간순, end_at 은 구간이 끝난 시각 (아직 진행중이면 null) */
+export interface SeveritySeries {
+  record_id: string
+  points: SeverityPoint[]
+  end_at: string | null
+}
+
+/**
+ * 기록 하나의 강도 변화를 그래프 구간으로 만든다. 삭제된 기록이거나 해당 점이 없으면 null.
+ * part 를 주면 그 부위였던 동안의 변화만 담고, 다른 부위로 옮긴 시각에 구간이 끝난다.
+ */
+export function severitySeries(file: RecordFile, part?: BodyPartCode): SeveritySeries | null {
+  const derived = deriveRecord(file)
+  if (!derived) return null
+  const history = severityHistory(file)
+
+  const lastIndex = part
+    ? history.reduce((last, h, i) => (h.body_part_code === part ? i : last), -1)
+    : history.length - 1
+  if (lastIndex < 0) return null
+
+  const points = part ? history.filter((h) => h.body_part_code === part) : history
+  const movedAway = history.slice(lastIndex + 1).find((h) => h.body_part_code !== part)
+  return {
+    record_id: file.id,
+    points,
+    end_at: part && movedAway ? movedAway.at : derived.resolved_at,
+  }
+}
+
+/**
+ * 같은 날의 점을 그날 마지막 점 하나로 줄인다 (그래프 표시용, 이력 자체는 그대로).
+ * 날짜 기준은 dayKey 가 정한다 — 앱은 사용자 현지 날짜를 넘긴다.
+ * points 는 시간순이어야 한다.
+ */
+export function latestPerDay<T extends { at: string }>(
+  points: T[],
+  dayKey: (at: string) => string,
+): T[] {
+  return points.filter(
+    (p, i) => i === points.length - 1 || dayKey(points[i + 1].at) !== dayKey(p.at),
+  )
 }
 
 // ---- 직렬화 / 검증 ----

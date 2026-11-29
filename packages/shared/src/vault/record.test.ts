@@ -5,12 +5,14 @@ import {
   appendReopen,
   appendResolve,
   appendUpdate,
+  latestPerDay,
   createRecordFile,
   deriveRecord,
   mergeRecord,
   parseRecordFile,
   serializeRecordFile,
   severityHistory,
+  severitySeries,
 } from './record'
 import { uuidv7 } from './uuid'
 
@@ -93,6 +95,28 @@ describe('이벤트 추가', () => {
       severity: 4,
       resolved_at: '2026-10-25T10:00:00.000Z',
     })
+  })
+
+  it('부위·강도·메모가 모두 같으면 update 를 추가하지 않는다', () => {
+    const file = baseRecord() // head, 3, '지끈'
+    expect(appendUpdate(file, { severity: 3, note: '지끈' }, t('10:00'))).toBe(file)
+    expect(
+      appendUpdate(file, { body_part_code: 'head', severity: 3, note: '지끈' }, t('10:00')),
+    ).toBe(file)
+    // 하나라도 다르면 추가
+    expect(appendUpdate(file, { severity: 3, note: '' }, t('10:00')).events).toHaveLength(2)
+    expect(appendUpdate(file, { severity: 4, note: '지끈' }, t('10:00')).events).toHaveLength(2)
+    expect(
+      appendUpdate(file, { body_part_code: 'neck', severity: 3, note: '지끈' }, t('10:00')).events,
+    ).toHaveLength(2)
+  })
+
+  it('빈 메모와 null 메모는 같은 것으로 본다', () => {
+    const file = createRecordFile(
+      { record_date: '2026-10-25', body_part_code: 'neck', severity: 2 },
+      t('09:00'),
+    )
+    expect(appendUpdate(file, { severity: 2, note: '' }, t('10:00'))).toBe(file)
   })
 
   it('이미 같은 상태면 이벤트를 추가하지 않는다', () => {
@@ -224,5 +248,62 @@ describe('직렬화 / 검증', () => {
     ['event type', { events: [{ id: 'e', at: '2026-10-25T09:00:00.000Z', type: 'explode' }] }],
   ])('잘못된 %s 는 거부한다', (_, patch) => {
     expect(() => parseRecordFile(JSON.stringify({ ...baseRecord(), ...patch }))).toThrow()
+  })
+})
+
+describe('severitySeries', () => {
+  it('진행중이면 end_at 은 null, 해결되면 해결 시각', () => {
+    const file = appendUpdate(baseRecord(), { severity: 4 }, t('10:00'))
+    expect(severitySeries(file)).toMatchObject({ end_at: null })
+    expect(severitySeries(file)!.points.map((p) => p.severity)).toEqual([3, 4])
+    expect(severitySeries(appendResolve(file, t('11:00')))!.end_at).toBe('2026-10-25T11:00:00.000Z')
+  })
+
+  it('삭제된 기록은 null', () => {
+    expect(severitySeries(appendDelete(baseRecord(), t('10:00')))).toBeNull()
+  })
+
+  it('부위 필터: 그 부위였던 동안만 담고, 다른 부위로 옮긴 시각에 끝난다', () => {
+    let file = appendUpdate(baseRecord(), { severity: 4 }, t('10:00'))
+    file = appendUpdate(file, { body_part_code: 'neck', severity: 2 }, t('11:00'))
+    file = appendResolve(file, t('12:00'))
+
+    const head = severitySeries(file, 'head')!
+    expect(head.points.map((p) => p.severity)).toEqual([3, 4])
+    expect(head.end_at).toBe('2026-10-25T11:00:00.000Z')
+
+    const neck = severitySeries(file, 'neck')!
+    expect(neck.points.map((p) => p.severity)).toEqual([2])
+    expect(neck.end_at).toBe('2026-10-25T12:00:00.000Z')
+
+    expect(severitySeries(file, 'chest')).toBeNull()
+  })
+})
+
+describe('latestPerDay', () => {
+  const utcDay = (at: string) => at.slice(0, 10)
+  const p = (at: string, severity: number) => ({ at, severity })
+
+  it('같은 날 여러 점이면 그날 마지막 점만 남긴다', () => {
+    const points = [
+      p('2026-10-25T09:00:00.000Z', 3),
+      p('2026-10-25T15:00:00.000Z', 5),
+      p('2026-10-26T09:00:00.000Z', 2),
+    ]
+    expect(latestPerDay(points, utcDay).map((x) => x.severity)).toEqual([5, 2])
+  })
+
+  it('날짜 기준은 dayKey 를 따른다 (현지 시간대)', () => {
+    // UTC 로는 다른 날이지만 KST(+9) 로는 같은 날 (10/26 08:00, 10/26 10:00)
+    const points = [p('2026-10-25T23:00:00.000Z', 3), p('2026-10-26T01:00:00.000Z', 4)]
+    const kstDay = (at: string) =>
+      new Date(Date.parse(at) + 9 * 3600_000).toISOString().slice(0, 10)
+    expect(latestPerDay(points, utcDay)).toHaveLength(2)
+    expect(latestPerDay(points, kstDay).map((x) => x.severity)).toEqual([4])
+  })
+
+  it('빈 배열과 점 하나는 그대로', () => {
+    expect(latestPerDay([], utcDay)).toEqual([])
+    expect(latestPerDay([p('2026-10-25T09:00:00.000Z', 3)], utcDay)).toHaveLength(1)
   })
 })
