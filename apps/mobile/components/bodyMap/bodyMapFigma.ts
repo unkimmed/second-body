@@ -11,6 +11,7 @@ export type BodyView = 'front' | 'back'
 
 // 앞면 전용(뒷면엔 없음) / 뒷면 전용 / 나머지는 both
 const FRONT_ONLY = new Set<BodyPartCode>([
+  'forehead',
   'left_eye',
   'right_eye',
   'nose',
@@ -23,7 +24,7 @@ const FRONT_ONLY = new Set<BodyPartCode>([
   'pelvis',
   'genitalia',
 ])
-const BACK_ONLY = new Set<BodyPartCode>(['back', 'lower_back'])
+const BACK_ONLY = new Set<BodyPartCode>(['back', 'lower_back', 'hip'])
 
 export function partView(code: BodyPartCode): 'front' | 'back' | 'both' {
   if (FRONT_ONLY.has(code)) return 'front'
@@ -63,10 +64,10 @@ export const FIGMA_PARTS: FigmaPart[] = [
     d: 'M502.5 116.5C491.333 116.833 467.2 122.1 460 140.5C459.667 141.5 459 145 459 151V200C459.333 205.5 461.3 217.8 466.5 223C471.7 228.2 492.167 233 502 234C511.833 233 532.8 228.2 538 223C543.2 217.8 545.167 205.5 545.5 200V151C545.5 145 544.833 141.5 544.5 140.5C537.3 122.1 513.167 116.833 502 116.5',
     anchor: { cx: 502, cy: 178, r: 44 },
   },
+  { code: 'forehead', anchor: { cx: 502, cy: 155, r: 13 } },
+  { code: 'skin_face', anchor: { cx: 477, cy: 192, r: 10 } },
   {
-    code: 'skin_face',
     d: 'M502.5 116.5C491.333 116.833 467.2 122.1 460 140.5C459.667 141.5 459 145 459 151V158.5C459 158.5 461.5 147.5 502.5 147.5C542.5 147.5 545.5 158.5 545.5 158.5V151C545.5 145 544.833 141.5 544.5 140.5C537.3 122.1 513.167 116.833 502 116.5',
-    anchor: { cx: 502, cy: 150, r: 34 },
   },
   {
     code: 'neck',

@@ -81,8 +81,8 @@ export const BODY_ZONES: BodyZone[] = [
     shape: { type: 'rect', x: 44, y: 72, width: 32, height: 26, rx: 4 },
   },
 
-  // ── HIP (both views) ─────────────────────────────────────────────
-  { code: 'hip', view: 'both', shape: { type: 'ellipse', cx: 60, cy: 120, rx: 26, ry: 10 } },
+  // ── HIP (back view only) ─────────────────────────────────────────
+  { code: 'hip', view: 'back', shape: { type: 'ellipse', cx: 60, cy: 120, rx: 26, ry: 10 } },
 
   // ── LEFT ARM ─────────────────────────────────────────────────────
   {
@@ -175,6 +175,7 @@ export const BODY_ZONES: BodyZone[] = [
   { code: 'left_ear', view: 'front', shape: { type: 'ellipse', cx: 43, cy: 16, rx: 3.5, ry: 6 } },
   { code: 'right_ear', view: 'front', shape: { type: 'ellipse', cx: 77, cy: 16, rx: 3.5, ry: 6 } },
   { code: 'skin_face', view: 'front', shape: { type: 'ellipse', cx: 60, cy: 15, rx: 13, ry: 13 } },
+  { code: 'forehead', view: 'front', shape: { type: 'ellipse', cx: 60, cy: 5, rx: 10, ry: 3.5 } },
   { code: 'left_eye', view: 'front', shape: { type: 'rect', x: 49, y: 9, width: 10, height: 7, rx: 3 } },
   { code: 'right_eye', view: 'front', shape: { type: 'rect', x: 61, y: 9, width: 10, height: 7, rx: 3 } },
   { code: 'nose', view: 'front', shape: { type: 'ellipse', cx: 60, cy: 20, rx: 4, ry: 5 } },

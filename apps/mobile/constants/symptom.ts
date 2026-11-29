@@ -1,9 +1,10 @@
 import { BodyPartCode, BodyPartGroupCode, Severity } from '@second-body/shared'
 
-// 실제 증상 기록에 사용되는 부위 (L3, 39개)
+// 실제 증상 기록에 사용되는 부위 (L3, 40개)
 export const BODY_PART_LABELS: Record<BodyPartCode, string> = {
   // 머리·목
   head: '머리',
+  forehead: '이마',
   left_eye: '왼쪽 눈',
   right_eye: '오른쪽 눈',
   nose: '코',

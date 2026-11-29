@@ -1,10 +1,11 @@
 export type AvatarGender = 'male' | 'female'
 export type SkinTone = 'light' | 'medium_light' | 'medium' | 'medium_dark' | 'dark'
 
-// 증상을 실제로 기록할 수 있는 부위 (L3, 39개)
+// 증상을 실제로 기록할 수 있는 부위 (L3, 40개)
 export const BODY_PART_CODES = [
   // 머리·목
   'head',
+  'forehead',
   'left_eye',
   'right_eye',
   'nose',
@@ -70,7 +71,7 @@ export const BODY_PART_GROUP_CHILDREN: Record<
   Exclude<BodyPartGroupCode, 'body'>,
   readonly BodyPartCode[]
 > = {
-  head_neck: ['head', 'left_eye', 'right_eye', 'nose', 'mouth', 'left_ear', 'right_ear', 'skin_face', 'neck'],
+  head_neck: ['head', 'forehead', 'left_eye', 'right_eye', 'nose', 'mouth', 'left_ear', 'right_ear', 'skin_face', 'neck'],
   left_arm: ['left_shoulder', 'left_upper_arm', 'left_elbow', 'left_forearm', 'left_wrist', 'left_hand'],
   right_arm: ['right_shoulder', 'right_upper_arm', 'right_elbow', 'right_forearm', 'right_wrist', 'right_hand'],
   torso: ['chest', 'abdomen', 'back', 'lower_back', 'pelvis', 'hip', 'genitalia'],
