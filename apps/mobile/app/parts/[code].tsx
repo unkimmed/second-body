@@ -60,10 +60,6 @@ export default function PartHistoryScreen() {
           <View className="mx-5 mt-6 bg-surface-low rounded-2xl p-5">
             <Text className="text-sm font-semibold text-on-surface mb-3">강도 추이</Text>
             <SeverityChart series={series} />
-            <Text className="text-[10px] text-on-surface-variant mt-2">
-              하루에 한 점(그날 마지막 강도) · 기록마다 선이 나뉘고, 진행중인 증상은 오늘까지
-              이어져요
-            </Text>
           </View>
 
           {/* 기록 목록 */}
