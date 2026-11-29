@@ -32,6 +32,7 @@ function RootNavigator() {
     >
       <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
       <Stack.Screen name="records/[id]" options={{ title: '기록 상세' }} />
+      <Stack.Screen name="parts/[code]" options={{ title: '부위별 히스토리' }} />
       <Stack.Screen name="onboarding" options={{ headerShown: false, gestureEnabled: false }} />
     </Stack>
   )
