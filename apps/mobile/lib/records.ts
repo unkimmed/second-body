@@ -1,4 +1,10 @@
-import { BodyPartCode, DerivedRecord, Severity } from '@second-body/shared'
+import {
+  BodyPartCode,
+  DerivedRecord,
+  Severity,
+  SeveritySeries,
+  severitySeries,
+} from '@second-body/shared'
 import { vault } from '@/lib/vault'
 
 // 기록은 기기 로컬 vault 에 저장한다
@@ -35,4 +41,19 @@ export async function resolveRecord(id: string, resolved: boolean): Promise<Deri
 
 export async function deleteRecord(id: string): Promise<void> {
   await vault.deleteRecord(id)
+}
+
+/** 기록 하나의 강도 변화 (그래프용). 없거나 삭제됐으면 null */
+export async function fetchRecordSeries(id: string): Promise<SeveritySeries | null> {
+  const file = await vault.getRecordFile(id)
+  return file ? severitySeries(file) : null
+}
+
+/** 한 부위의 기록별 강도 변화 (그래프용). 그 부위였던 구간만 담는다 */
+export async function fetchPartSeries(code: BodyPartCode): Promise<SeveritySeries[]> {
+  const files = await vault.listRecordFiles()
+  return files.flatMap((f) => {
+    const s = severitySeries(f, code)
+    return s ? [s] : []
+  })
 }

@@ -3,12 +3,19 @@ import { Text } from '@/components/Text'
 import { Colors } from '@/constants/theme'
 import { useLocalSearchParams, useRouter } from 'expo-router'
 import { useEffect, useState } from 'react'
-import { BodyPartCode, Severity, DerivedRecord } from '@second-body/shared'
+import { BodyPartCode, Severity, DerivedRecord, SeveritySeries } from '@second-body/shared'
 import { SEVERITY_COLOR } from '@/constants/symptom'
-import { fetchRecord, deleteRecord, patchRecord, resolveRecord } from '@/lib/records'
+import {
+  fetchRecord,
+  fetchRecordSeries,
+  deleteRecord,
+  patchRecord,
+  resolveRecord,
+} from '@/lib/records'
 import { RecordDetailCard } from '@/components/RecordDetailCard'
 import { RecordEditForm } from '@/components/RecordEditForm'
 import { DeleteConfirmModal } from '@/components/DeleteConfirmModal'
+import { SeverityHistory } from '@/components/SeverityHistory'
 
 const DAYS = ['일', '월', '화', '수', '목', '금', '토']
 
@@ -34,6 +41,7 @@ export default function RecordDetailScreen() {
   const [confirmOpen, setConfirmOpen] = useState(false)
   const [deleting, setDeleting] = useState(false)
   const [resolving, setResolving] = useState(false)
+  const [series, setSeries] = useState<SeveritySeries | null>(null)
 
   useEffect(() => {
     fetchRecord(id)
@@ -41,6 +49,11 @@ export default function RecordDetailScreen() {
       .catch(console.error)
       .finally(() => setLoading(false))
   }, [id])
+
+  // 수정·해결할 때마다(updated_at 변경) 강도 변화를 다시 읽는다
+  useEffect(() => {
+    fetchRecordSeries(id).then(setSeries).catch(console.error)
+  }, [id, record?.updated_at])
 
   function startEditing() {
     if (!record) return
@@ -122,7 +135,7 @@ export default function RecordDetailScreen() {
   }
 
   return (
-    <ScrollView className="flex-1 bg-surface-lowest">
+    <ScrollView className="flex-1 bg-surface-lowest" contentContainerStyle={{ paddingBottom: 40 }}>
       <View className={`px-5 py-4 flex-row items-center gap-2`}>
         <Text className="text-sm font-medium">{formatDate(record.record_date)}</Text>
         {record.resolved_at && (
@@ -217,6 +230,8 @@ export default function RecordDetailScreen() {
             </>
           )}
         </View>
+
+        {!isEditing && series && <SeverityHistory series={series} />}
       </View>
 
       <DeleteConfirmModal

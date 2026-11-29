@@ -70,6 +70,33 @@ describe('createVault', () => {
     expect(file.events.map((e) => e.type)).toEqual(['update', 'update', 'resolve', 'update'])
   })
 
+  it('바뀐 게 없는 수정은 이벤트도, 파일 쓰기도 없다', async () => {
+    const storage = createMemoryStorage()
+    const vault = createVault(storage, clock)
+    const { id } = await vault.createRecord({ ...input, note: '지끈' })
+    const before = storage.files.get(VAULT_PATHS.record(id))
+
+    let writes = 0
+    const write = storage.write
+    storage.write = async (path, content) => {
+      writes++
+      return write(path, content)
+    }
+    await vault.updateRecord(id, { severity: 3, note: '지끈' })
+
+    expect(writes).toBe(0)
+    expect(storage.files.get(VAULT_PATHS.record(id))).toBe(before)
+    expect((await vault.getRecordFile(id))!.events).toHaveLength(1)
+  })
+
+  it('listRecordFiles 는 삭제된 기록을 빼고 돌려준다', async () => {
+    const vault = createVault(createMemoryStorage(), clock)
+    const a = await vault.createRecord(input)
+    const b = await vault.createRecord(input)
+    await vault.deleteRecord(b.id)
+    expect((await vault.listRecordFiles()).map((f) => f.id)).toEqual([a.id])
+  })
+
   it('reload 하면 바깥에서 추가된 파일을 읽는다', async () => {
     const storage = createMemoryStorage()
     const vault = createVault(storage, clock)

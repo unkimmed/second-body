@@ -33,6 +33,8 @@ export interface Vault {
   getRecord(id: string): Promise<DerivedRecord | null>
   /** 기록 파일 원본 (이력 표시용). 없으면 null */
   getRecordFile(id: string): Promise<RecordFile | null>
+  /** 삭제되지 않은 기록 파일 원본 전체 (부위별 이력 표시용) */
+  listRecordFiles(): Promise<RecordFile[]>
   createRecord(input: {
     record_date: string
     body_part_code: BodyPartCode
@@ -132,7 +134,9 @@ export function createVault(storage: VaultStorage, clock: () => Date = () => new
       const map = await load()
       const current = map.get(id)
       if (!current || !deriveRecord(current)) throw new Error(`기록을 찾을 수 없습니다 (${id})`)
-      return persist(change(current))
+      const next = change(current)
+      // 바뀐 게 없으면(추가된 이벤트 없음) 파일을 다시 쓰지 않는다
+      return next === current ? current : persist(next)
     })
   }
 
@@ -158,6 +162,11 @@ export function createVault(storage: VaultStorage, clock: () => Date = () => new
 
     async getRecordFile(id) {
       return (await load()).get(id) ?? null
+    },
+
+    async listRecordFiles() {
+      const map = await load()
+      return [...map.values()].filter((f) => deriveRecord(f) !== null)
     },
 
     createRecord(input) {
